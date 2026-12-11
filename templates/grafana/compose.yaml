@@ -1,11 +1,11 @@
 # Grafana. A Servera template (templates/README.md); `docker compose up` runs it too.
 x-servera:
   name: Grafana
-  description: Dashboards for metrics and logs.
+  description: Dashboards and alerts for your metrics, logs and traces, with its data in SQLite.
   category: Monitoring
   website: https://grafana.com
-  license: Apache-2.0
-  icon: { id: grafana, color: "#F46800" }
+  license: AGPL-3.0
+  icon: { color: "#F46800" }
 
 services:
   grafana:

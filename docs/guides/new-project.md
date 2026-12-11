@@ -45,7 +45,7 @@ and the palette offers a prompt for your AI agent that builds and deploys it her
 | Open WebUI | Open WebUI (with a volume), Ollama (private, with a volume) | Open WebUI License |
 | Meilisearch | Meilisearch (with a volume) | MIT AND BUSL-1.1 |
 | Memos | Memos (with a volume), Postgres | MIT |
-| Grafana | Grafana (with a volume) | Apache-2.0 |
+| Grafana | Grafana (with a volume) | AGPL-3.0 |
 
 Each app gets a generated domain, its database's connection through references
 (`${{postgres.POSTGRES_PASSWORD}}`…) and new secrets of its own. Directus's first admin is
