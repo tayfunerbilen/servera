@@ -17,6 +17,8 @@ services:
     environment:
       GF_SERVER_ROOT_URL: https://${SERVERA_PUBLIC_DOMAIN:-localhost}
       GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD}
+      # Served over HTTPS: the session cookie is never sent in the clear.
+      GF_SECURITY_COOKIE_SECURE: "true"
 
 volumes:
   data:
