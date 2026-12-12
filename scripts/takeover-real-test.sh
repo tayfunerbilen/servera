@@ -26,6 +26,7 @@ cd "$(dirname "$0")/.."
 # shellcheck source=scripts/lib/real-cluster.sh
 . scripts/lib/real-cluster.sh
 WORK=$(mktemp -d)
+# shellcheck disable=SC2034 # used by scripts/lib/real-cluster.sh
 JAR=$WORK/jar
 CREATED=() # "id|name"
 CUT=()     # hosts with a cut to heal
