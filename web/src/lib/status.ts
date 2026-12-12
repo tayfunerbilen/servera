@@ -28,10 +28,14 @@ export function deploymentStatusInfo(status: DeploymentStatus | string | undefin
   return deploymentStatus[status as DeploymentStatus] ?? { label: status, tone: 'neutral', busy: false }
 }
 
-/** Canvas label: a removed latest deployment means the service is offline. */
-export function serviceStatusInfo(d: Deployment | null): StatusInfo {
+/**
+ * Canvas label: a removed latest deployment means the service is offline. A cron job's live
+ * deployment is its schedule, not something running.
+ */
+export function serviceStatusInfo(d: Deployment | null, cron = false): StatusInfo {
   if (!d) return { label: 'Not deployed', tone: 'neutral', busy: false }
   if (d.status === 'removed') return { label: 'Stopped', tone: 'neutral', busy: false }
+  if (cron && d.status === 'active') return { label: 'Scheduled', tone: 'success', busy: false }
   return deploymentStatusInfo(d.status)
 }
 

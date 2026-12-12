@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Input } from '@/components/ui/Input'
 import { PopoverContent, PopoverRoot, PopoverTrigger } from '@/components/ui/Popover'
 import { api, errorMessage } from '@/lib/api'
+import { paletteFilter } from '@/lib/paletteFilter'
 import { useGitHubRepos, useWorkspace } from '@/lib/workspace'
 import { cn } from '@/lib/cn'
 import { relativeTime } from '@/lib/format'
@@ -45,7 +46,7 @@ export function RepoPicker({ value, onChange }: { value: string; onChange: (repo
         <ChevronDown className="size-4 shrink-0 text-fg-subtle" />
       </PopoverTrigger>
       <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-80">
-        <Command loop>
+        <Command filter={paletteFilter} loop>
           <Command.Input
             autoFocus
             value={q}
@@ -128,7 +129,7 @@ export function BranchPicker({ repo, value, onChange }: { repo: string; value: s
         <ChevronDown className="size-4 shrink-0 text-fg-subtle" />
       </PopoverTrigger>
       <PopoverContent className="w-80">
-        <Command loop>
+        <Command filter={paletteFilter} loop>
           <Command.Input autoFocus placeholder="Find a branch" className="h-12 w-full border-b border-border bg-transparent px-4 text-[14px] outline-none placeholder:text-fg-subtle" />
           <Command.List className="max-h-80 overflow-y-auto p-1.5">
             <Command.Empty className="px-3 py-6 text-center text-[13px] text-fg-muted">No branch matches</Command.Empty>

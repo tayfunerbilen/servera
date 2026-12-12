@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react'
 import { PopoverContent, PopoverRoot, PopoverTrigger } from '@/components/ui/Popover'
 import { NewEnvironmentDialog } from '@/features/project/EnvironmentSwitcher'
 import { cn } from '@/lib/cn'
+import { paletteFilter } from '@/lib/paletteFilter'
 import { useProjects } from '@/lib/queries'
 import type { Environment } from '@/lib/types'
 
@@ -36,7 +37,7 @@ function Picker({
         <ChevronDown className="size-4 text-fg-subtle" />
       </PopoverTrigger>
       <PopoverContent className="w-80">
-        <Command loop>
+        <Command filter={paletteFilter} loop>
           <Command.Input
             autoFocus
             placeholder={placeholder}

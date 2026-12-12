@@ -2,7 +2,7 @@ import * as RD from '@radix-ui/react-dialog'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Command } from 'cmdk'
-import { ArrowLeft, Container, CornerDownLeft, FileCode2, Lock, Rocket, Search } from 'lucide-react'
+import { ArrowLeft, Clock, Container, CornerDownLeft, FileCode2, Lock, Rocket, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ServiceIcon } from '@/components/ServiceIcon'
@@ -12,6 +12,9 @@ import { ErrorState } from '@/components/ui/EmptyState'
 import { Field, Input } from '@/components/ui/Input'
 import { Kbd } from '@/components/ui/Kbd'
 import { api, errorMessage } from '@/lib/api'
+import { paletteFilter } from '@/lib/paletteFilter'
+import { CRON_PRESETS } from '@/lib/cron'
+import { cn } from '@/lib/cn'
 import { repoProvider, repoSource } from '@/lib/github'
 import { GitProviderMark } from '@/components/GitProviderMark'
 import { useGitHubRepos } from '@/lib/workspace'
@@ -43,6 +46,8 @@ export function CommandPalette({
   onSelectService: (serviceId: string) => void
 }) {
   const [mode, setMode] = useState<Mode>('root')
+  // A cron job: the repository or image form, with a schedule.
+  const [cron, setCron] = useState(false)
   const [search, setSearch] = useState('')
   const templates = useTemplates()
   const qc = useQueryClient()
@@ -51,14 +56,20 @@ export function CommandPalette({
   const close = () => {
     onOpenChange(false)
     setMode('root')
+    setCron(false)
     setSearch('')
   }
 
   const create = useMutation({
     meta: { silent: true },
-    mutationFn: async ({ input, deploy }: { input: CreateServiceInput; deploy: boolean }): Promise<Service> => {
+    mutationFn: async ({ input, deploy, schedule }: { input: CreateServiceInput; deploy: boolean; schedule?: string }): Promise<Service> => {
       const pos = nextFreePosition(services)
       const svc = await api.createService(projectId, { ...input, canvasX: pos.x, canvasY: pos.y })
+      if (schedule) {
+        // A cron job: the schedule is a setting, set before its first deploy.
+        const cfg = await api.config(svc.id, environmentId)
+        await api.putConfig(svc.id, environmentId, { ...cfg, deploy: { ...cfg.deploy, cronSchedule: schedule } })
+      }
       if (deploy) {
         try {
           await api.deploy(svc.id, environmentId)
@@ -114,7 +125,7 @@ export function CommandPalette({
         >
           <RD.Title className="sr-only">Create a service</RD.Title>
           {mode === 'root' ? (
-            <Command label="Command palette" loop className="flex flex-col">
+            <Command filter={paletteFilter} label="Command palette" loop className="flex flex-col">
               <div className="flex items-center gap-2 border-b border-border px-3.5">
                 <Search className="size-4 text-fg-subtle" aria-hidden />
                 <Command.Input
@@ -142,6 +153,19 @@ export function CommandPalette({
                     </Tile>
                     <span className="flex-1">From a Container Image</span>
                     <span className="text-xs text-fg-subtle">Any registry</span>
+                  </Item>
+                  <Item
+                    value="cron job schedule scheduled task periodic timer"
+                    onSelect={() => {
+                      setCron(true)
+                      setMode('repo')
+                    }}
+                  >
+                    <Tile>
+                      <Clock className="size-4" />
+                    </Tile>
+                    <span className="flex-1">A Cron Job</span>
+                    <span className="text-xs text-fg-subtle">A repository or image on a schedule</span>
                   </Item>
                   <Item
                     value="docker compose yaml yml file import stack"
@@ -255,14 +279,18 @@ export function CommandPalette({
             </Command>
           ) : (
             <SourceForm
+              key={mode}
               mode={mode}
+              cron={cron}
+              onModeChange={setMode}
               pending={create.isPending}
               error={create.error ? errorMessage(create.error) : null}
               onBack={() => {
                 create.reset()
                 setMode('root')
+                setCron(false)
               }}
-              onSubmit={(input) => create.mutate({ input, deploy: true })}
+              onSubmit={(input, schedule) => create.mutate({ input, deploy: true, schedule })}
             />
           )}
         </RD.Content>
@@ -302,24 +330,30 @@ function Tile({ children }: { children: React.ReactNode }) {
 
 function SourceForm({
   mode,
+  cron,
+  onModeChange,
   pending,
   error,
   onBack,
   onSubmit,
 }: {
   mode: 'repo' | 'image'
+  /** A cron job: a schedule, and a choice between a repository and an image. */
+  cron: boolean
+  onModeChange: (mode: 'repo' | 'image') => void
   pending: boolean
   error: string | null
   onBack: () => void
-  onSubmit: (input: CreateServiceInput) => void
+  onSubmit: (input: CreateServiceInput, schedule?: string) => void
 }) {
   const [name, setName] = useState('')
   const [repo, setRepo] = useState('')
   const [branch, setBranch] = useState('')
   const [rootDir, setRootDir] = useState('')
   const [image, setImage] = useState('')
+  const [schedule, setSchedule] = useState<string>(CRON_PRESETS[2][1])
   const isRepo = mode === 'repo'
-  const valid = isRepo ? repo.trim().length > 0 : image.trim().length > 0
+  const valid = (isRepo ? repo.trim().length > 0 : image.trim().length > 0) && (!cron || schedule.trim().length > 0)
 
   return (
     <form
@@ -338,7 +372,7 @@ function SourceForm({
                 autoDeploy: true,
               }
             : { type: 'image', image: image.trim(), autoDeploy: false },
-        })
+        }, cron ? schedule.trim() : undefined)
       }}
       onKeyDown={(e) => {
         if (e.key === 'Backspace' && (e.target as HTMLInputElement).value === '' && !pending) onBack()
@@ -354,9 +388,25 @@ function SourceForm({
           <ArrowLeft className="size-4" />
         </button>
         <span className="flex items-center gap-2 text-[14px] font-medium">
-          {isRepo ? <GitProviderMark provider={repoProvider(repo)} className="size-4" /> : <Container className="size-4 text-[#1d91e6]" />}
-          {isRepo ? 'Deploy a Git repository' : 'Deploy a Docker image'}
+          {cron ? <Clock className="size-4" /> : isRepo ? <GitProviderMark provider={repoProvider(repo)} className="size-4" /> : <Container className="size-4 text-[#1d91e6]" />}
+          {cron ? 'A cron job' : isRepo ? 'Deploy a Git repository' : 'Deploy a Docker image'}
         </span>
+        {cron && (
+          <span className="ml-auto flex rounded-[9px] bg-surface-2 p-0.5" role="radiogroup" aria-label="Runs">
+            {(['repo', 'image'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={mode === m}
+                onClick={() => onModeChange(m)}
+                className={cn('h-7 rounded-[7px] px-3 text-[12.5px] font-medium', mode === m ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg')}
+              >
+                {m === 'repo' ? 'Repository' : 'Image'}
+              </button>
+            ))}
+          </span>
+        )}
       </div>
       <div className="flex flex-col gap-4 p-4">
         {isRepo ? (
@@ -402,6 +452,28 @@ function SourceForm({
             />
           </Field>
         )}
+        {cron && (
+          <Field label="Schedule" htmlFor="cp-schedule" hint="Cron syntax, in UTC. Each run starts the service, which stops when its command ends.">
+            <div className="flex flex-col gap-2">
+              <Input id="cp-schedule" spellCheck={false} className="font-mono" value={schedule} onChange={(e) => setSchedule(e.target.value)} />
+              <div className="flex flex-wrap gap-1.5">
+                {CRON_PRESETS.map(([label, expr]) => (
+                  <button
+                    key={expr}
+                    type="button"
+                    onClick={() => setSchedule(expr)}
+                    className={cn(
+                      'h-7 rounded-full px-3 text-[12px] font-medium transition-colors',
+                      schedule === expr ? 'bg-accent text-accent-fg' : 'bg-surface-2 text-fg-muted hover:text-fg',
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </Field>
+        )}
         <Field label="Service name" htmlFor="cp-name" hint="Optional. Derived from the repository or image if empty.">
           <Input id="cp-name" maxLength={64} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
@@ -409,10 +481,18 @@ function SourceForm({
       </div>
       <div className="flex items-center justify-between border-t border-border px-4 py-3">
         <span className="flex items-center gap-1.5 text-xs text-fg-subtle">
-          <Rocket className="size-3.5" aria-hidden /> Deploys to the current environment right away.
+          {cron ? (
+            <>
+              <Clock className="size-3.5" aria-hidden /> Runs on its schedule; Run Now in its panel starts one at once.
+            </>
+          ) : (
+            <>
+              <Rocket className="size-3.5" aria-hidden /> Deploys to the current environment right away.
+            </>
+          )}
         </span>
         <Button type="submit" variant="primary" loading={pending} disabled={!valid}>
-          Create and Deploy
+          {cron ? 'Create Cron Job' : 'Create and Deploy'}
         </Button>
       </div>
     </form>

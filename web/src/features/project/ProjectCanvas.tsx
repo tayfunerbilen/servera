@@ -328,7 +328,7 @@ const ServiceNode = memo(function ServiceNode({ data, selected }: NodeProps<Serv
   const cardSelected = selected && !volumeOpen
   const openVolume = useContext(OpenVolume)
   const { service, config, deployment, domains, volumes } = item
-  const status = serviceStatusInfo(deployment)
+  const status = serviceStatusInfo(deployment, !!config.deploy.cronSchedule)
   const domain = domains[0]
   const volume = volumes[0]
   const failed = status.tone === 'danger'

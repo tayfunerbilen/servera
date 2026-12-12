@@ -45,6 +45,7 @@ import { githubReposQuery, useWorkspace } from '@/lib/workspace'
 import { cn } from '@/lib/cn'
 import { ImageUpdate } from './settings/ImageUpdate'
 import { BranchPicker, RepoPicker } from './settings/SourcePickers'
+import { CRON_PRESETS } from '@/lib/cron'
 import { repoLabel, repoName, repoProvider } from '@/lib/github'
 import { bytes, relativeTime } from '@/lib/format'
 import { isTypingTarget } from '@/lib/platform'
@@ -934,13 +935,6 @@ const RESTART: Array<{ value: RestartPolicy; label: string; description: string 
   { value: 'always', label: 'Always', description: 'Restart whenever it stops.' },
   { value: 'never', label: 'Never', description: 'Leave it stopped.' },
 ]
-
-const CRON_PRESETS = [
-  ['Every 15 minutes', '*/15 * * * *'],
-  ['Hourly', '0 * * * *'],
-  ['Daily at 03:00', '0 3 * * *'],
-  ['Weekly', '0 3 * * 1'],
-] as const
 
 function DeploySettings({ draft, isDatabase }: { draft: Draft; isDatabase: boolean }) {
   const { c, set } = draft

@@ -26,6 +26,7 @@ import { ServiceIcon } from '@/components/ServiceIcon'
 import { MenuContent, MenuItem, MenuRoot, MenuSeparator, MenuTrigger } from '@/components/ui/Menu'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { api, errorMessage } from '@/lib/api'
+import { paletteFilter } from '@/lib/paletteFilter'
 import { cn } from '@/lib/cn'
 import { relativeTime } from '@/lib/format'
 import { keys, useTemplates } from '@/lib/queries'
@@ -187,7 +188,7 @@ function RootView({
   const stacks = useQuery({ queryKey: ['stacks'], queryFn: api.stacks, staleTime: Infinity })
   const templateWords = (stacks.data ?? []).map((st) => `${st.name} ${st.key}`).join(' ')
   return (
-    <Command label="New project" loop shouldFilter={!url && !image}>
+    <Command filter={paletteFilter} label="New project" loop shouldFilter={!url && !image}>
       <PaletteInput icon={<Sparkles className="size-4" />} value={query} onChange={setQuery} placeholder="Describe your project, or paste a repository or image" />
       <Command.List className="max-h-[min(60vh,460px)] overflow-y-auto p-1.5">
         {(url || ownerName) && (
@@ -265,7 +266,7 @@ function RepoView({ query, setQuery, busy, back, onPick }: ViewProps & { back: (
   const q = query.trim()
   const pasted = REPO_URL.exec(q)?.[1] ?? (OTHER_REPO_URL.test(q) ? q.replace(/\/+$/, '') : undefined)
   return (
-    <Command label="Repositories" loop shouldFilter={!pasted}>
+    <Command filter={paletteFilter} label="Repositories" loop shouldFilter={!pasted}>
       <PaletteInput back={back} value={query} onChange={setQuery} placeholder="Search repositories, or paste an address" />
       <Command.List className="max-h-[min(60vh,460px)] overflow-y-auto p-1.5">
         {pasted && (
@@ -322,7 +323,7 @@ function RepoView({ query, setQuery, busy, back, onPick }: ViewProps & { back: (
 function DatabaseView({ query, setQuery, busy, back, onPick }: ViewProps & { back: () => void; onPick: (key: string, name: string, version?: string) => void }) {
   const templates = useTemplates()
   return (
-    <Command label="Databases" loop>
+    <Command filter={paletteFilter} label="Databases" loop>
       <PaletteInput back={back} value={query} onChange={setQuery} placeholder="Choose a database" />
       <Command.List className="max-h-[min(60vh,460px)] overflow-y-auto p-1.5">
         {templates.isPending && <Note>Loading…</Note>}
@@ -389,7 +390,7 @@ function TemplateView({ query, setQuery, busy, back, onPick }: ViewProps & { bac
     </Command.Item>
   )
   return (
-    <Command label="Templates" loop>
+    <Command filter={paletteFilter} label="Templates" loop>
       <PaletteInput
         back={back}
         value={query}

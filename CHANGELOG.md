@@ -51,6 +51,11 @@ How to write an entry:
   service out of memory, also offers a button to the setting that fixes it.
 - On an older deployment, **Redeploy** and **Roll Back to This** say how they differ: its code with
   today's settings, or its code and settings as they were.
+- **Cron jobs from the dashboard**: Add → **A Cron Job** sets up a repository or an image with its
+  schedule in one step, and a cron job's overview shows it as **Scheduled**, says when it runs and
+  has **Run Now**, which only the CLI had before.
+- **Palettes match whole words**: typing "cron" no longer lists Grafana and Directus because their
+  letters appear in that order.
 - Settings → GitHub is now **Settings → Git**, and "From GitHub" in the new-project and service
   palettes is "Git Repository": a repository's address from any host is accepted there.
 

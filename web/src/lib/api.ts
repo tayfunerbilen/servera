@@ -333,6 +333,8 @@ export const api = {
     request<ServiceChanges>('GET', `/services/${id}/changes`, { query: env(environmentId) }),
   discardChanges: (id: UUID, environmentId: UUID, what?: { variables?: boolean; settings?: boolean }) =>
     request<ServiceChanges>('POST', `/services/${id}/changes/discard`, { query: env(environmentId), body: what ?? {} }),
+  /** A cron job's run outside its schedule. */
+  runCron: (id: UUID, environmentId: UUID) => request<{ status: string }>('POST', `/services/${id}/cron/run`, { query: env(environmentId) }),
   putConfig: (id: UUID, environmentId: UUID, config: ServiceConfig) =>
     request<ServiceConfig>('PUT', `/services/${id}/config`, { query: env(environmentId), body: config }),
   variables: (id: UUID, environmentId: UUID) =>

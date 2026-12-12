@@ -1,6 +1,6 @@
 import { AttentionList } from './Attention'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, ArrowUpRight, CircleCheck, CircleDashed, EthernetPort, Globe, RotateCcw, ScrollText, Server, Settings2 } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CircleCheck, CircleDashed, EthernetPort, Globe, Play, RotateCcw, ScrollText, Server, Settings2 } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -9,6 +9,7 @@ import { CopyButton } from '@/components/ui/CopyButton'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { deploymentNodeNames, replicasWithNodes } from '@/lib/replicas'
+import { describeSchedule } from '@/lib/cron'
 import { domainState } from '@/lib/domainState'
 import { bytes, megabytes, percent, relativeTime } from '@/lib/format'
 import { keys, useDeploy, useDeployments, useNodes, useRedeploy, useTCPProxies } from '@/lib/queries'
@@ -103,7 +104,7 @@ export function OverviewTab({
 
 function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs: () => void }) {
   const { service, deployment: d, domains, config, replicas, volumes } = ctx.node
-  const info = serviceStatusInfo(d)
+  const info = serviceStatusInfo(d, !!config.deploy.cronSchedule)
   const redeploy = useRedeploy(ctx.projectId, ctx.environment.id)
   const deploy = useDeploy(ctx.projectId, ctx.environment.id)
   const nodes = useNodes(30_000)
@@ -114,8 +115,16 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
   const domain = domains.find((x) => x.dns?.state === 'live') ?? domains.find((x) => x.dns?.state === 'local') ?? domains[0]
   const volume = volumes[0]
 
+  const schedule = config.deploy.cronSchedule
+  const runNow = useMutation({
+    mutationFn: () => api.runCron(service.id, ctx.environment.id),
+    onSuccess: () => toast.success(`A run of ${service.name} started: its output is in the logs`),
+  })
   const facts: string[] = []
-  if (d?.status === 'active') {
+  if (d?.status === 'active' && schedule) {
+    // A cron job: nothing runs between runs, so "live for" would mislead.
+    facts.push(`Runs ${describeSchedule(schedule)} (UTC)`)
+  } else if (d?.status === 'active') {
     facts.push(`Live for ${relativeTime(d.liveAt ?? d.startedAt ?? d.updatedAt).replace(/ ago$/, '')}`)
     if (replicas?.length) {
       const where = deploymentNodeNames(d, nodes.data)
@@ -180,7 +189,7 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2.5">
           <span className={cn('size-2.5 shrink-0 rounded-full', dotTone[info.tone], info.busy && 'animate-pulse-dot')} aria-hidden />
-          <h3 className="text-[26px] leading-tight font-bold tracking-tight">{d?.status === 'active' ? 'Online' : info.label}</h3>
+          <h3 className="text-[26px] leading-tight font-bold tracking-tight">{d?.status === 'active' ? (schedule ? 'Scheduled' : 'Online') : info.label}</h3>
         </div>
         <p className="mt-1 text-[13.5px] text-fg-muted">
           {facts.length
@@ -196,6 +205,11 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
         {!d && config.source.type && (
           <Button variant="primary" size="sm" loading={deploy.isPending} onClick={() => deploy.mutate(service.id)}>
             Deploy Now
+          </Button>
+        )}
+        {schedule && d?.status === 'active' && (
+          <Button size="sm" variant="primary" icon={<Play className="size-3.5" />} loading={runNow.isPending} onClick={() => runNow.mutate()}>
+            Run Now
           </Button>
         )}
         {d && !isInProgress(d.status) && (

@@ -8,6 +8,7 @@ import { ServiceIcon } from '@/components/ServiceIcon'
 import { Kbd } from '@/components/ui/Kbd'
 import { PopoverContent, PopoverRoot, PopoverTrigger } from '@/components/ui/Popover'
 import { cn } from '@/lib/cn'
+import { paletteFilter } from '@/lib/paletteFilter'
 import { isMac } from '@/lib/platform'
 import { meQuery, useIsAdmin, useNodes, useProjects, versionQuery } from '@/lib/queries'
 import type { ProjectListItem, SourceConfig } from '@/lib/types'
@@ -242,7 +243,7 @@ function GlobalSearch({
           className="fixed top-[14vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-[18px] bg-material shadow-pop backdrop-blur-2xl backdrop-saturate-150 animate-scale-in focus:outline-none"
         >
           <RD.Title className="sr-only">Search</RD.Title>
-          <Command label="Search" loop className="flex flex-col">
+          <Command filter={paletteFilter} label="Search" loop className="flex flex-col">
             <div className="flex items-center gap-2 border-b border-border px-3.5">
               <Search className="size-4 text-fg-subtle" aria-hidden />
               <Command.Input
