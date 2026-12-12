@@ -1,6 +1,7 @@
 import { AttentionList } from './Attention'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, ArrowUpRight, CircleCheck, CircleDashed, EthernetPort, Globe, RotateCcw, ScrollText, Server } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CircleCheck, CircleDashed, EthernetPort, Globe, RotateCcw, ScrollText, Server, Settings2 } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
@@ -131,6 +132,20 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
 
   const doRedeploy = () =>
     d && redeploy.mutate({ id: d.id, serviceId: service.id }, { onSuccess: () => toast.success(`Redeploying ${service.name}`) })
+  // Where the fix is, when the failure says it: the build's settings, or the memory limit.
+  const navigate = useNavigate()
+  const fixAt: { section: string; label: string } | undefined = oom
+    ? { section: 'scale', label: 'Memory Limit' }
+    : /dockerfile|build\/start commands|build command|start command/i.test(d?.statusDetail ?? '') && config.source.type === 'repo'
+      ? { section: 'build', label: 'Build Settings' }
+      : undefined
+  const openFix = () =>
+    fixAt &&
+    void navigate({
+      to: '/projects/$projectId',
+      params: { projectId: ctx.projectId },
+      search: (prev) => ({ ...prev, service: service.id, tab: 'settings', section: fixAt.section }),
+    })
 
   if (failed) {
     return (
@@ -150,6 +165,11 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
           <Button size="sm" icon={<ScrollText className="size-3.5" />} onClick={onShowLogs}>
             View Logs
           </Button>
+          {fixAt && (
+            <Button size="sm" icon={<Settings2 className="size-3.5" />} onClick={openFix}>
+              {fixAt.label}
+            </Button>
+          )}
         </div>
       </section>
     )
@@ -208,7 +228,8 @@ function Connect({ ctx }: { ctx: ServicePanelContext }) {
   const qc = useQueryClient()
   // An app with no public address yet: one click gives it a generated domain, where people look
   // first after a deploy. A cron job needs none.
-  const unexposed = service.kind === 'app' && domains.length === 0 && (proxies.data?.length ?? 0) === 0 && !config.deploy.cronSchedule
+  const failed = deployment?.status === 'failed' || deployment?.status === 'crashed'
+  const unexposed = service.kind === 'app' && !failed && domains.length === 0 && (proxies.data?.length ?? 0) === 0 && !config.deploy.cronSchedule
   const generate = useMutation({
     mutationFn: () => api.createDomain(service.id, ctx.environment.id, {}),
     onSuccess: (d) => {

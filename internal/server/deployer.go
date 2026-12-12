@@ -654,18 +654,20 @@ func (d *deployer) restorePrevious(ctx context.Context, failed Deployment) {
 
 // appendContainerLogs copies the last lines of a failed deployment's containers into its
 // deploy log, so the reason is visible after the containers are removed.
-func (d *deployer) appendContainerLogs(ctx context.Context, dep Deployment) {
+func (d *deployer) appendContainerLogs(ctx context.Context, dep Deployment) []string {
 	if dep.NodeID == nil {
-		return
+		return nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	var lines []LogLine
+	var raw []string
 	for _, node := range dep.Nodes() { // replicas may run on several nodes (ADR 0031)
 		_, _ = d.srv.hub.Request(ctx, node, protocol.RequestLogs, protocol.LogsRequest{DeploymentID: dep.ID.String(), Tail: 40},
 			func(ls []protocol.LogLine) {
 				for _, l := range ls {
 					lines = append(lines, LogLine{TS: l.TS, Stream: "deploy", Line: "  │ " + l.Line})
+					raw = append(raw, l.Line)
 				}
 			})
 	}
@@ -673,6 +675,36 @@ func (d *deployer) appendContainerLogs(ctx context.Context, dep Deployment) {
 		d.logf(dep.ID, "deploy", "Last output of the container:")
 		_ = d.srv.store.AppendLogs(context.Background(), dep.ID, "deploy", lines)
 	}
+	return raw
+}
+
+var (
+	ansiRe = regexp.MustCompile(`\x1b\[[0-9;?]*[A-Za-z]`)
+	// errorWordRe: words a line that says why a program stopped usually has.
+	// ModuleNotFoundError and NullPointerException count, as words of their own do.
+	errorWordRe = regexp.MustCompile(`(?i)(error|exception)\b|\b(err|panic|fatal|refused|denied|not found|no such|cannot|can't|could not|failed|missing|invalid|unable|undefined|timed? ?out|eaddrinuse|econn\w*)\b`)
+)
+
+// tellingLine is the line of a container's last output that most likely says why it stopped: the
+// last one with an error word, else the last one that is not blank. Colours are removed and it is
+// cut to a line's worth, so it can stand in the failure's message.
+func tellingLine(lines []string) string {
+	clean := func(l string) string {
+		return strings.TrimSpace(strings.ReplaceAll(ansiRe.ReplaceAllString(l, ""), "\t", " "))
+	}
+	pick := ""
+	for i := len(lines) - 1; i >= 0 && pick == ""; i-- {
+		if l := clean(lines[i]); l != "" && errorWordRe.MatchString(l) {
+			pick = l
+		}
+	}
+	for i := len(lines) - 1; i >= 0 && pick == ""; i-- {
+		pick = clean(lines[i])
+	}
+	if r := []rune(pick); len(r) > 200 {
+		pick = string(r[:199]) + "…"
+	}
+	return pick
 }
 
 // stopPrevious marks the currently active deployment removed and waits until its
@@ -759,7 +791,11 @@ func (d *deployer) watch(ctx context.Context, dep Deployment) {
 		}
 		switch {
 		case failed:
-			d.appendContainerLogs(ctx, cur)
+			// The failure says why in the app's own words when its output does: the line people
+			// otherwise dig out of the logs (a refused connection, a missing variable).
+			if why := tellingLine(d.appendContainerLogs(ctx, cur)); why != "" && !strings.Contains(detail, why) {
+				detail = strings.TrimSuffix(detail, "; check the deploy logs") + "; it last printed: " + why
+			}
 			d.fail(cur, fmt.Errorf("deployment failed: %s", detail))
 			d.restorePrevious(ctx, cur)
 			return

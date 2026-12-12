@@ -45,6 +45,10 @@ How to write an entry:
   `<project>.<base domain>` instead of `<project>-<project>.<base domain>`. Existing domains keep
   their names.
 - `/projects` opens the projects list instead of "page not found".
+- **A failed deployment says why in the app's own words**: the line of its last output that names
+  the error (`Error: connect ECONNREFUSED…`, `ModuleNotFoundError…`) is part of the failure, on the
+  service's card, its overview and the notifications. A build that cannot be detected, or a
+  service out of memory, also offers a button to the setting that fixes it.
 - Settings → GitHub is now **Settings → Git**, and "From GitHub" in the new-project and service
   palettes is "Git Repository": a repository's address from any host is accepted there.
 
