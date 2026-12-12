@@ -15,6 +15,8 @@ How to write an entry:
 
 ### Added
 
+- **Excalidraw template.** A virtual whiteboard for hand-drawn-like diagrams, in one step:
+  Excalidraw served on your domain, with drawings kept in the browser.
 - **GitLab, Gitea and Forgejo** connect like GitHub (Settings → Git → Add Git Server): with an
   access token, their repositories show in the repository picker, private ones build, every push
   deploys through a webhook Servera adds itself, and each deployment's result shows beside the
