@@ -38,8 +38,8 @@ cleanup() {
     local p
     for p in "${CREATED[@]:-}"; do
       [ -n "$p" ] || continue
-      curl -sS -o /dev/null -b "$JAR" -X DELETE "$PANEL/api/v1/projects/${p%%|*}" -H "Content-Type: application/json" \
-        -H "Origin: $PANEL" -d "{\"confirmName\":\"${p#*|}\",\"skipFinalBackup\":true}" || true
+      # api, not curl: it signs in with the token when there is one.
+      api DELETE "/projects/${p%%|*}" "{\"confirmName\":\"${p#*|}\",\"skipFinalBackup\":true}" >/dev/null || true
     done
   fi
   [ -f "$WORK/acked.txt" ] && cp "$WORK/acked.txt" "${TMPDIR:-/tmp}/takeover-real-acked-$$.txt"

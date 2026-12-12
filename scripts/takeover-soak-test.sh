@@ -127,6 +127,17 @@ writing() { # the writer was told a commit succeeded in the last $1 seconds
   since=$(date -u -v-"$1"S +%FT%TZ 2>/dev/null || date -u -d "-$1 sec" +%FT%TZ)
   [ "$(acked_since "$since" | grep -c .)" -gt 0 ]
 }
+# db_commits SECONDS: the database commits on its own server within SECONDS, asked there directly:
+# with its standby's server cut off it must commit alone, whichever server the writers run on.
+db_commits() {
+  local c
+  for _ in $(seq 1 $(($1 / 3))); do
+    c=$(on "$DBN" "docker ps -q --filter label=dev.servera.service=$PG | head -1" 2>/dev/null)
+    [ -n "$c" ] && on "$DBN" "timeout 5 docker exec $c psql -U postgres -d app -qAtc \"insert into acks (id) values ('probe-' || gen_random_uuid())\"" >/dev/null 2>&1 && return 0
+    sleep 3
+  done
+  die "the database on $DBN did not commit within $1 s"
+}
 wait_writing() { for _ in $(seq 1 $(($1 / 5))); do writing 10 && return 0; sleep 5; done; die "the writer did not write again within $1 s"; }
 load_runs() { # the load generator commits
   for _ in $(seq 1 40); do [ "$(q "$PG" "select count(*) from pgbench_history where mtime > now() - interval '2 minutes'" 2>/dev/null || echo 0)" -gt 0 ] && return 0; sleep 6; done
@@ -324,13 +335,15 @@ while [ $(($(date +%s) - START)) -lt "$SECS" ]; do
       d=$(rand 60 180)
       power_cut "$SBN" "$d"
       sleep 20
-      wait_writing 120
+      db_commits 120
       wait_ssh "$SBN"; api_up; all_online
       no_takeover "$e0"; note="out ${d}s" ;;
     cut-standby)
       d=$(rand 30 180)
-      cut "$SBN"; sleep "$d"
-      wait_writing 60
+      cut "$SBN"
+      db_commits 90
+      left=$((d - ($(date +%s) - T0)))
+      [ "$left" -gt 0 ] && sleep "$left"
       heal "$SBN"; CUT=()
       api_up; all_online
       no_takeover "$e0"; note="cut ${d}s, the database committed alone" ;;
