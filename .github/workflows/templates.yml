@@ -81,7 +81,16 @@ jobs:
           go test ./internal/compose
           go test ./internal/server -run 'Templates|Stack|SVG'
       - name: Start the local stack
-        run: make dev
+        run: |
+          # The edge binds the host's 80 and 443. A runner occasionally comes with something
+          # already on one of them ("failed to bind host port 0.0.0.0:443/tcp: address already
+          # in use"), which loses the whole shard before any template runs. The runner is
+          # disposable and nothing of this job is up yet, so free the ports first and retry
+          # the start once; the images are built by then, so a retry is cheap.
+          ss -tlnp 2>/dev/null | grep -E ':(80|443) ' || true
+          free_edge_ports() { sudo fuser -k 80/tcp 443/tcp >/dev/null 2>&1 || true; }
+          free_edge_ports
+          make dev || { make dev-down || true; free_edge_ports; sleep 5; make dev; }
       - name: Create the owner
         run: |
           for _ in $(seq 1 120); do curl -sf http://servera.localhost/api/v1/setup >/dev/null && break; sleep 2; done
