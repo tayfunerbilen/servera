@@ -57,6 +57,9 @@ How to write an entry:
 - **Choosing a workspace's GitHub accounts reads as a choice.** The New Workspace dialog lists the
   accounts as checkboxes with their kind and reach, Settings → Git shows workspaces against
   accounts as a table, and an avatar no longer outgrows its row.
+- **Saving service settings keeps Postgres extensions and private hostnames.** After redeploying,
+  Postgres still loads its configured extensions and apps can still reach the service by its
+  imported Railway name.
 
 ## v0.1.0-rc.11 (2026-12-11)
 

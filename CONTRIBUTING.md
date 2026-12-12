@@ -48,7 +48,7 @@ approach we would not merge.
 | What | Command | When |
 | --- | --- | --- |
 | Unit tests, vet, formatting | `make test`, `go vet ./...`, `gofmt -l ./cmd ./internal` | always |
-| Dashboard | `cd web && npx tsc -b && npx eslint src` | when `web/` changes |
+| Dashboard | `cd web && npx tsc -b && npx eslint src && npm test` | when `web/` changes |
 | Scripts | `shellcheck -S warning scripts/*.sh` | when `scripts/` changes |
 | Models | `scripts/tla-check.sh` (TLA+, needs Java 11+ or Docker) | when `docs/formal/` or what it models changes |
 | End to end | `scripts/<area>-test.sh` against `make dev` | for the area you change (databases, backups, domains, imports…) |
