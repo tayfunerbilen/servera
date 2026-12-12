@@ -54,6 +54,9 @@ How to write an entry:
 
 - **The search (⌘K) scrolls again** over the projects page: the dialog's scroll lock cancelled the
   list's own wheel and touch scrolling.
+- **Import data from URL is offered for MySQL, MariaDB and Redis databases too.** The Backups tab
+  showed it for Postgres and MongoDB only, though the import takes all five. On MongoDB it now names
+  Railway's `MONGO_PUBLIC_URL` instead of `DATABASE_PUBLIC_URL`.
 - **Choosing a workspace's GitHub accounts reads as a choice.** The New Workspace dialog lists the
   accounts as checkboxes with their kind and reach, Settings → Git shows workspaces against
   accounts as a table, and an avatar no longer outgrows its row.
