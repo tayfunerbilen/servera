@@ -49,6 +49,8 @@ How to write an entry:
   the error (`Error: connect ECONNREFUSED…`, `ModuleNotFoundError…`) is part of the failure, on the
   service's card, its overview and the notifications. A build that cannot be detected, or a
   service out of memory, also offers a button to the setting that fixes it.
+- On an older deployment, **Redeploy** and **Roll Back to This** say how they differ: its code with
+  today's settings, or its code and settings as they were.
 - Settings → GitHub is now **Settings → Git**, and "From GitHub" in the new-project and service
   palettes is "Git Repository": a repository's address from any host is accepted there.
 

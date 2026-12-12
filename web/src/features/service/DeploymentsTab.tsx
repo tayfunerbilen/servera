@@ -173,13 +173,14 @@ function DeploymentMenu({ d, isLive, actions, onOpen }: { d: Deployment; isLive:
               {actions.sourceType === 'image' ? 'Deploy Latest Image' : 'Deploy Latest Commit'}
             </MenuItem>
           )}
+          {/* On an older deployment the two differ: its code with today's settings, or both as they were. */}
           {!isInProgress(d.status) && (
-            <MenuItem icon={<RotateCcw />} onSelect={() => actions.redeploy(d, false)}>
+            <MenuItem icon={<RotateCcw />} onSelect={() => actions.redeploy(d, false)} hint={isLive ? undefined : "Its code, with today's settings"}>
               Redeploy
             </MenuItem>
           )}
           {!isLive && !isInProgress(d.status) && (
-            <MenuItem icon={<Undo2 />} onSelect={() => actions.redeploy(d, true)}>
+            <MenuItem icon={<Undo2 />} onSelect={() => actions.redeploy(d, true)} hint="Its code and settings, as they were">
               Roll Back to This
             </MenuItem>
           )}

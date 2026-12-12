@@ -43,26 +43,37 @@ export function MenuItem({
   icon,
   danger,
   disabled,
+  hint,
 }: {
   children: ReactNode
   onSelect?: () => void
   icon?: ReactNode
   danger?: boolean
   disabled?: boolean
+  /** A second line saying what the item does, when its name alone would not. */
+  hint?: string
 }) {
   return (
     <DM.Item
       disabled={disabled}
       onSelect={onSelect}
       className={cn(
-        'flex h-7 cursor-default items-center gap-2 rounded-[6px] px-2 text-[13px] outline-none select-none',
+        'flex cursor-default items-center gap-2 rounded-[6px] px-2 text-[13px] outline-none select-none',
+        hint ? 'min-h-7 py-1.5 [&_.menu-icon]:self-start [&_.menu-icon]:pt-px' : 'h-7',
         'data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-fg',
         '[&[data-highlighted]_.menu-icon]:text-accent-fg',
         danger ? 'text-danger data-[highlighted]:bg-danger-strong data-[highlighted]:text-white' : 'text-fg',
       )}
     >
       {icon && <span className="menu-icon text-fg-muted [&>svg]:size-4">{icon}</span>}
-      {children}
+      {hint ? (
+        <span className="flex min-w-0 flex-col">
+          <span>{children}</span>
+          <span className="menu-icon text-[11.5px] leading-snug text-fg-subtle">{hint}</span>
+        </span>
+      ) : (
+        children
+      )}
     </DM.Item>
   )
 }
