@@ -130,7 +130,13 @@ for kind in "${KINDS[@]}"; do
   REPOS=$(api GET "/git/repos?workspace=$W")
   [ "$(echo "$REPOS" | json "[(r['private'], r['provider'], r['cloneUrl']) for r in d if r['fullName']=='servera/$REPO']")" = "[(True, '$kind', '$CLONE')]" ] && ok "the workspace lists the private repository" || fail "repos: $REPOS"
   [ "$(api GET "/git/repos?workspace=$W2" | json "sum(1 for r in d if r['fullName']=='servera/$REPO')")" = 0 ] && ok "a workspace not given the connection does not" || fail "another workspace lists it"
-  [ "$(api GET "/git/branches?repo=$CLONE&workspace=$W" | json '(d["defaultBranch"], d["private"], d["branches"])')" = "('main', True, ['main'])" ] && ok "its branches are read" || fail "branches"
+  # Gitea and Forgejo list a new repository's branches a moment after its first push.
+  for _ in $(seq 1 20); do
+    BR=$(api GET "/git/branches?repo=$CLONE&workspace=$W" | json '(d["defaultBranch"], d["private"], d["branches"])')
+    [ "$BR" = "('main', True, ['main'])" ] && break
+    sleep 0.5
+  done
+  [ "$BR" = "('main', True, ['main'])" ] && ok "its branches are read" || fail "branches: $BR"
   [ "$(code GET "/git/branches?repo=$CLONE&workspace=$W2")" = 404 ] && ok "not from the other workspace" || fail "the other workspace read the branches"
 
   step "$kind: a build of the private repository"
