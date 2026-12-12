@@ -392,8 +392,8 @@ Adding servers should mean a lost server does not take the apps down, not only m
   mesh, the guard on real Postgres, the control plane's takeover and the dashboard switch
   (`scripts/takeover-test.sh`: power cut, server cut off, standby lost, agent restart); ○ the
   takeover, with a three-node nemesis on the dev stack; ✅ on real servers (`scripts/takeover-real-test.sh`:
-  three providers in three countries, power cuts and network cuts, three runs in a row); ○ 72 hours
-  under load
+  three providers in three countries, power cuts and network cuts, three runs in a row); 🚧 72 hours
+  under load, with a random nemesis on those servers (`scripts/takeover-soak-test.sh`, running)
 - ○ **Step 2b: highly available MySQL/MariaDB and MongoDB**, after Postgres leaves beta, each with
   its own ADR. MySQL and MariaDB: a semi-synchronous replica that never falls back to asynchronous
   on its own, the fallback decided through the takeover register as Postgres's is. MongoDB: a replica

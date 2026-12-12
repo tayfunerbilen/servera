@@ -203,6 +203,9 @@ scripts/takeover-pitr-test.sh   # recovery to times before a takeover, from off-
                                 # WAL the lost server never shipped
 scripts/takeover-test.sh        # automatic takeover on three servers: the standby lost, a power
                                 # cut, a server cut off but running, an agent restart, on and off
+scripts/takeover-real-test.sh   # the same on three real servers in three countries, over the internet
+scripts/takeover-soak-test.sh   # days under load on those servers: random power cuts, cuts and
+                                # restarts, no acknowledged commit lost, one server runs the database
 scripts/tla-check.sh            # the TLA+ models of the protocol (docs/formal)
 go test ./internal/takeover/    # the protocol's code in a fault simulation
 ```
