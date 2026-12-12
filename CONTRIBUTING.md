@@ -10,6 +10,9 @@ make dev          # the local stack: control plane, agent, edge, BuildKit (needs
 make test         # unit tests
 ```
 
+`make test` and `make lint` can run before starting the stack. If the dashboard has yet to be
+built, they create a placeholder for Go to embed.
+
 Open http://servera.localhost. [Local development](docs/guides/local-development.md) covers the
 stack, a second node (`scripts/dev-node.sh up`), and how to reset it.
 
@@ -47,7 +50,7 @@ approach we would not merge.
 
 | What | Command | When |
 | --- | --- | --- |
-| Unit tests, vet, formatting | `make test`, `go vet ./...`, `gofmt -l ./cmd ./internal` | always |
+| Unit tests, vet, formatting | `make test`, `make lint`, `gofmt -l ./cmd ./internal` | always |
 | Dashboard | `cd web && npx tsc -b && npx eslint src` | when `web/` changes |
 | Scripts | `shellcheck -S warning scripts/*.sh` | when `scripts/` changes |
 | Models | `scripts/tla-check.sh` (TLA+, needs Java 11+ or Docker) | when `docs/formal/` or what it models changes |
