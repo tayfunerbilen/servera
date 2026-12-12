@@ -733,14 +733,31 @@ func (s *Server) importInstance(ctx context.Context, p Project, env Environment,
 
 // importedHost is the generated domain an imported service gets in an environment.
 func (s *Server) importedHost(p Project, env Environment, main bool, sv Service) string {
-	label := sv.Slug + "-" + p.Slug
-	if !main {
-		label += "-" + env.Slug
+	return s.generatedHost(context.Background(), sv, p, env, main)
+}
+
+// generatedHost is a service's generated domain in an environment: <service>-<project>, with
+// -<environment> outside the main one. A service named as its project (a project made from one
+// repository) gets <project> alone, unless another service already has that name. It gives the same
+// answer before and after the domain is created.
+func (s *Server) generatedHost(ctx context.Context, sv Service, p Project, env Environment, main bool) string {
+	label := func(name string) string {
+		if !main {
+			name += "-" + env.Slug
+		}
+		if len(name) > 63 {
+			name = strings.Trim(name[:63], "-")
+		}
+		return name + "." + s.cfg.BaseDomain
 	}
-	if len(label) > 63 {
-		label = strings.Trim(label[:63], "-")
+	long := label(sv.Slug + "-" + p.Slug)
+	if sv.Slug != p.Slug {
+		return long
 	}
-	return label + "." + s.cfg.BaseDomain
+	if short := label(p.Slug); s.store == nil || !s.store.HostnameTakenByOther(ctx, short, sv.ID) {
+		return short
+	}
+	return long
 }
 
 // pointAtServera rewrites variables that name a Railway-generated domain of a service in the same

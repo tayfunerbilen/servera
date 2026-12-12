@@ -27,7 +27,8 @@ never be committed), builds the dashboard and the images, and starts:
 | `servera-buildkit` | image builds |
 
 Open **http://servera.localhost** and create the first account. Generated service domains look like
-`http://<service>-<project>.servera.localhost`; browsers and curl resolve `*.localhost` to your machine.
+`http://<service>-<project>.servera.localhost` (`http://<project>.servera.localhost` for a service named
+as its project); browsers and curl resolve `*.localhost` to your machine.
 
 ## Everyday commands
 

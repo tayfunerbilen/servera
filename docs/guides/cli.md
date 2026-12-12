@@ -106,7 +106,7 @@ servera service source connect --repo owner/repo   # (re)connect a source
 servera deploy -t postgres               # provision a template
 servera templates search redis
 
-servera domain                           # generate <service>-<project>.<base domain>
+servera domain                           # generate <service>-<project>.<base domain> (see Domains)
 servera domain shop.example.com -p 3000  # custom domain routed to port 3000
 servera domain list
 servera domain status shop.example.com   # attached? DNS? certificate?

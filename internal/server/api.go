@@ -1788,17 +1788,10 @@ func (s *Server) createDomain(w http.ResponseWriter, r *http.Request) {
 	kind := "custom"
 	host := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(in.Hostname), "."))
 	if host == "" {
-		// Generate <service>-<env>.<base domain>, or <service>-<project>.<base domain> in production.
+		// <service>-<project>, -<env> outside production; <project> alone for a service named as it.
 		kind = "generated"
 		p, _ := s.store.GetProject(r.Context(), sv.ProjectID)
-		label := sv.Slug + "-" + p.Slug
-		if env.Slug != "production" {
-			label += "-" + env.Slug
-		}
-		if len(label) > 63 {
-			label = strings.Trim(label[:63], "-")
-		}
-		host = label + "." + s.cfg.BaseDomain
+		host = s.generatedHost(r.Context(), sv, p, *env, env.Slug == "production")
 	}
 	if !hostnameRe.MatchString(host) && !strings.HasSuffix(host, ".localhost") {
 		writeError(w, http.StatusUnprocessableEntity, "invalid hostname")

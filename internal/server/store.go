@@ -1337,6 +1337,13 @@ func (s *Store) CreateDomain(ctx context.Context, serviceID, envID uuid.UUID, ho
 		VALUES ($1,$2,$3,lower($4),$5,$6,'active') RETURNING `+domainCols, ids.New(), serviceID, envID, host, kind, port))
 }
 
+// HostnameTakenByOther says whether another service has the hostname, in any environment.
+func (s *Store) HostnameTakenByOther(ctx context.Context, host string, serviceID uuid.UUID) bool {
+	var taken bool
+	err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM domains WHERE hostname=lower($1) AND service_id<>$2)`, host, serviceID).Scan(&taken)
+	return err != nil || taken // unsure: as taken, so the long name is used
+}
+
 func (s *Store) DeleteDomain(ctx context.Context, id uuid.UUID) error {
 	_, err := s.db.Exec(ctx, `DELETE FROM domains WHERE id=$1`, id)
 	return err

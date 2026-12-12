@@ -1,5 +1,5 @@
 import { AttentionList } from './Attention'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, ArrowUpRight, CircleCheck, CircleDashed, EthernetPort, Globe, RotateCcw, ScrollText, Server } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -10,7 +10,7 @@ import { cn } from '@/lib/cn'
 import { deploymentNodeNames, replicasWithNodes } from '@/lib/replicas'
 import { domainState } from '@/lib/domainState'
 import { bytes, megabytes, percent, relativeTime } from '@/lib/format'
-import { useDeploy, useDeployments, useNodes, useRedeploy, useTCPProxies } from '@/lib/queries'
+import { keys, useDeploy, useDeployments, useNodes, useRedeploy, useTCPProxies } from '@/lib/queries'
 import { isInProgress, serviceStatusInfo } from '@/lib/status'
 import { TimeChart } from '../observability/TimeChart'
 import { DeploymentSummary } from './DeploymentsTab'
@@ -205,6 +205,18 @@ function Connect({ ctx }: { ctx: ServicePanelContext }) {
   const { service, domains, config, deployment } = ctx.node
   const isDatabase = service.kind === 'database'
   const proxies = useTCPProxies(service.id, ctx.environment.id)
+  const qc = useQueryClient()
+  // An app with no public address yet: one click gives it a generated domain, where people look
+  // first after a deploy. A cron job needs none.
+  const unexposed = service.kind === 'app' && domains.length === 0 && (proxies.data?.length ?? 0) === 0 && !config.deploy.cronSchedule
+  const generate = useMutation({
+    mutationFn: () => api.createDomain(service.id, ctx.environment.id, {}),
+    onSuccess: (d) => {
+      toast.success(`${d.hostname} added`)
+      void qc.invalidateQueries({ queryKey: keys.domains(service.id, ctx.environment.id) })
+      void qc.invalidateQueries({ queryKey: keys.canvas(ctx.projectId, ctx.environment.id) })
+    },
+  })
   const [all, setAll] = useState(false)
   const shown = all ? domains : domains.slice(0, 3)
   const port = config.networking.port
@@ -215,6 +227,18 @@ function Connect({ ctx }: { ctx: ServicePanelContext }) {
     <section>
       <h3 className="mb-2.5 px-1 text-[13px] font-semibold text-fg-muted">{isDatabase ? 'Connect' : 'Addresses'}</h3>
       <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/50">
+        {unexposed && (
+          <li className="flex items-center gap-3.5 py-3 pr-3 pl-5">
+            <Globe className="size-[18px] shrink-0 text-fg-subtle" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[14.5px]">No public address</p>
+              <p className="mt-0.5 truncate text-[12.5px] text-fg-muted">Only the project's other services reach it.</p>
+            </div>
+            <Button size="sm" loading={generate.isPending} onClick={() => generate.mutate()}>
+              Generate Domain
+            </Button>
+          </li>
+        )}
         {shown.map((d) => {
           const live = d.dns?.state === 'live' || d.dns?.state === 'local'
           const warn = !live && d.dns?.state !== 'unchecked'

@@ -39,6 +39,12 @@ How to write an entry:
 
 ### Changed
 
+- **A web app with no public address says so on its overview**, with **Generate Domain** right
+  there; before, the button was only in Settings → Networking.
+- **Shorter generated domains for one-service projects**: a service named as its project gets
+  `<project>.<base domain>` instead of `<project>-<project>.<base domain>`. Existing domains keep
+  their names.
+- `/projects` opens the projects list instead of "page not found".
 - Settings → GitHub is now **Settings → Git**, and "From GitHub" in the new-project and service
   palettes is "Git Repository": a repository's address from any host is accepted there.
 

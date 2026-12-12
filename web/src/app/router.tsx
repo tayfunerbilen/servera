@@ -130,6 +130,16 @@ const projectsRoute = createRoute({
   component: ProjectsPage,
 })
 
+// The projects list lives at "/"; "/projects" is what people type, and what a project's own address
+// starts with.
+const projectsAliasRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/projects',
+  beforeLoad: () => {
+    throw redirect({ to: '/' })
+  },
+})
+
 const nodesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/nodes',
@@ -249,6 +259,7 @@ const routeTree = rootRoute.addChildren([
   welcomeRoute,
   appRoute.addChildren([
     projectsRoute,
+    projectsAliasRoute,
     newProjectRoute,
     composeImportRoute,
     nodesRoute,

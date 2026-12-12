@@ -1,7 +1,11 @@
 # Domains
 
-Every web service gets a **generated** domain, `<service>-<project>.<base domain>`, which works as
-soon as the service is deployed. A **custom** domain (`api.example.com`) works once its DNS points at
+A web service gets a **generated** domain with one click: **Generate Domain** on its overview, where
+an app with no public address says so, or in Settings → Networking. Templates and imports add one
+themselves. It is `<service>-<project>.<base domain>`, or `<project>.<base domain>` for a service named
+as its project (a project made from one repository), unless another service already has that name;
+outside production the environment follows (`-staging`). It works as soon as the service is deployed.
+A **custom** domain (`api.example.com`) works once its DNS points at
 Servera; until then Servera says so, shows what the domain points at now, and gives the record to
 create.
 

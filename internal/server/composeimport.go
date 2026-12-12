@@ -368,14 +368,7 @@ func (s *Server) createPlanned(ctx context.Context, p Project, pv *composePrevie
 			switch cs.Public {
 			case "domain":
 				if s.cfg.BaseDomain != "" {
-					label := sv.Slug + "-" + p.Slug
-					if e.Slug != "production" {
-						label += "-" + e.Slug
-					}
-					if len(label) > 63 {
-						label = strings.Trim(label[:63], "-")
-					}
-					if _, err := s.store.CreateDomain(ctx, sv.ID, e.ID, label+"."+s.cfg.BaseDomain, "generated", nil); err != nil {
+					if _, err := s.store.CreateDomain(ctx, sv.ID, e.ID, s.generatedHost(ctx, sv, p, e, e.Slug == "production"), "generated", nil); err != nil {
 						s.log.Warn("compose import: generated domain", "service", sv.Name, "err", err)
 					}
 				}
