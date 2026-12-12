@@ -15,6 +15,8 @@ How to write an entry:
 
 ### Added
 
+- **FreshRSS template.** A self-hosted RSS and Atom feed aggregator, in one step: FreshRSS on
+  Postgres, with data and extensions on volumes and the admin user created on first start.
 - **GitLab, Gitea and Forgejo** connect like GitHub (Settings → Git → Add Git Server): with an
   access token, their repositories show in the repository picker, private ones build, every push
   deploys through a webhook Servera adds itself, and each deployment's result shows beside the
