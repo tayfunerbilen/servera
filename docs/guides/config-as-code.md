@@ -106,7 +106,8 @@ that come from the file are not shown as unsaved changes of the service: they be
 
 ### Cron services
 
-A service with a cron schedule (`deploy.cronSchedule`, or Settings → Deploy) behaves as on Railway:
+A service with a cron schedule (`deploy.cronSchedule`, Settings → Deploy, or Add → **A Cron Job**,
+which sets up a repository or an image with its schedule in one step) behaves as on Railway:
 
 - no container runs between runs; each run starts a fresh one and ends when the command exits (at
   most 24 hours);
@@ -117,7 +118,9 @@ A service with a cron schedule (`deploy.cronSchedule`, or Settings → Deploy) b
 - a run that comes due while the previous one still runs is skipped (the deployment log says so),
   never started over it.
 
-Run Now (`servera cron run`) starts a run outside the schedule with the same rules.
+**Run Now** on the cron job's overview (or `servera cron run`) starts a run outside the schedule with
+the same rules; its output is in the deployment's logs. The overview and the canvas show a cron job
+as **Scheduled**, with when it runs.
 
 ## servera.json
 
